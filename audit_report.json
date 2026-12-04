@@ -1,0 +1,31 @@
+{
+  "policy_version": "2026.12.rbi-trai-v1",
+  "total_calls": 5000,
+  "elapsed_seconds": 1.688,
+  "throughput_calls_per_sec": 2962.3,
+  "projected_daily_capacity": 255944716,
+  "latency_ms_p50": 0.317,
+  "latency_ms_p95": 0.469,
+  "latency_ms_p99": 0.627,
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1_score": 1.0,
+  "false_positive_rate": 0.0,
+  "recall_ci_95": [
+    0.9936,
+    1.0
+  ],
+  "violation_rate_ci_95": [
+    0.1101,
+    0.1281
+  ],
+  "drift_alerts": [
+    {
+      "agent_version": "v2.1-canary",
+      "window_size": 200,
+      "observed_violation_rate": 0.34,
+      "threshold": 0.15,
+      "recommended_action": "ROLLBACK v2.1-canary immediately; violation rate 34.0% > 15.0%."
+    }
+  ]
+}

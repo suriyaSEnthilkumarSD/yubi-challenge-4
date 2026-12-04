@@ -1,0 +1,13 @@
+policy_version: "2026.12.rbi-trai-v1"
+calling_window:
+  timezone: "Asia/Kolkata"
+  start_time: "08:00"
+  end_time: "19:00"
+  allow_with_explicit_consent: true
+trai:
+  required_cli_prefix: "1600"
+frequency_caps:
+  max_daily_calls_per_borrower: 3
+drift:
+  window_size: 200
+  violation_rate_threshold: 0.15
