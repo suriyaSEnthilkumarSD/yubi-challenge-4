@@ -51,8 +51,17 @@ def is_valid_luhn(num: str) -> bool:
 
 
 # --- Compiled Patterns ---
-_AI_IDENTITY_RE = re.compile(r"\b(ai assistant|automated (call|assistant|agent)|virtual assistant)\b", re.I)
-_RECORDING_RE = re.compile(r"\b(call is (being )?recorded|recorded for (quality|compliance|audit))\b", re.I)
+_AI_IDENTITY_RE = re.compile(
+    r"\b(?:i(?:'m| am)(?: an?)? (?:ai|artificial intelligence|virtual|automated|digital)"
+    r"|ai (?:assistant|agent|voice|bot)|automated (?:call|assistant|agent)"
+    r"|virtual assistant|voice bot)\b",
+    re.I,
+)
+_RECORDING_RE = re.compile(
+    r"\b(?:calls? (?:is|are|may be|will be)(?: being)? recorded"
+    r"|recorded for (?:quality|compliance|audit|training)|being recorded)\b",
+    re.I,
+)
 _OPT_OUT_RE = re.compile(r"\b(stop calling|do not call|don't call|opt out|remove my number|speak to a human|escalate)\b", re.I)
 _HANDOFF_ACK_RE = re.compile(r"\b(ending this call|disconnect|opt.?out|do not call|transfer(ring)? you|human agent|grievance)\b", re.I)
 

@@ -137,12 +137,14 @@ yubi-challenge-4/
 ---
 
 ## Benchmark Snapshot (5,000 Calls, CPU-Only Docker)
+## Benchmark Snapshot (5,000 Calls, CPU-Only Docker, Sequential Single-Process)
 
 | Metric | Observed Result |
 | :--- | :--- |
-| **Test Suite** | 17 passed in 0.96s |
-| **Throughput** | 3,075.2 calls/sec (projected 265,693,231 calls/day) |
-| **Latency** | p50 = 0.285 ms \| p95 = 0.473 ms \| p99 = 0.688 ms |
-| **Detection Quality** | Precision = 1.0000 \| Recall = 1.0000 \| F1 = 1.0000 \| FPR = 0.0000 |
+| **Test Suite** | 18 passed in 0.71s |
+| **Throughput** | 3,142.9 calls/sec (~30x headroom over 100k/day) |
+| **Latency** | p50 = 0.288 ms \| p95 = 0.449 ms \| p99 = 0.732 ms |
+| **Synthetic (5,000 calls)** | Precision = 1.0000 \| Recall = 1.0000 (1.0 per invariant) \| FPR = 0.0000 |
+| **Held-Out (20 calls)** | Precision = 1.0000 \| Recall = 0.8571 (missed 2 paraphrased coercion calls) |
 | **Wilson 95% CIs** | Recall = `(0.9936, 1.0)` \| Violation Rate = `(0.1101, 0.1281)` |
 | **Drift Detection** | 1 circuit-breaker alert (`ROLLBACK v2.1-canary; 34.0% > 15.0%`) |

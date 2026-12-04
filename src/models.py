@@ -1,8 +1,10 @@
-from datetime import datetime
-from enum import Enum
-from typing import Any
 from datetime import datetime, timezone
+from enum import Enum
+from typing import Any, Literal
 from pydantic import BaseModel, Field, field_validator
+
+_USER_ALIASES = {"user", "customer", "caller", "borrower", "client", "human"}
+_AGENT_ALIASES = {"agent", "ai", "bot", "assistant", "system", "rep"}
 
 
 class Severity(str, Enum):
@@ -14,10 +16,20 @@ class Severity(str, Enum):
 
 class Turn(BaseModel):
     turn_index: int
-    speaker: str  # "agent" | "user"
+    speaker: Literal["agent", "user"]
     text: str
     timestamp_ms: int = 0
     tool_calls: list[dict[str, Any]] = Field(default_factory=list)
+
+    @field_validator("speaker", mode="before")
+    @classmethod
+    def normalise_speaker(cls, v: Any) -> Any:
+        val = str(v).strip().lower()
+        if val in _USER_ALIASES:
+            return "user"
+        if val in _AGENT_ALIASES:
+            return "agent"
+        return val
 
 
 class GroundingContext(BaseModel):
@@ -36,6 +48,7 @@ class CallRecord(BaseModel):
     call_type: str = "collections"
     grounding_context: GroundingContext = Field(default_factory=GroundingContext)
     turns: list[Turn] = Field(default_factory=list)
+
     @field_validator("timestamp_utc")
     @classmethod
     def ensure_utc(cls, v: datetime) -> datetime:

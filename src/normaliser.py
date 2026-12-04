@@ -13,7 +13,7 @@ _SPOKEN_PATTERN = re.compile(
 
 
 def normalise_text(text: str) -> str:
-    """Lowercases, collapses whitespace, and converts spoken digits to numerals."""
+    """Preserves original case, collapses whitespace, and converts spoken digits to numerals."""
     cleaned = _SPOKEN_PATTERN.sub(lambda m: SPOKEN_DIGITS[m.group(1).lower()], text)
     cleaned = re.sub(r"\s+", " ", cleaned).strip()
     return cleaned

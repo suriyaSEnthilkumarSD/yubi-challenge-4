@@ -1,7 +1,7 @@
 **Submission Header:** Problem 4 – AI Voice Agent Safety & Invariant Verification
-**Candidate Name:** Suriya senthilkumar 
-**Institution & Roll Identifier:** [college of engineering Guindy |2023103083]
-**GitHub Repository Link:** [Your GitHub Repo URL]
+**Candidate Name:** Suriya Senthilkumar 
+**Institution & Roll Identifier:** [college of engineering Guindy| 2023103083]
+**GitHub Repository Link:** https://github.com/suriyaSEnthilkumarSD/yubi-challenge-4
 **Target Commit Hash:** See frozen HEAD SHA in submission email
 
 ## 1. Problem Definition
@@ -17,32 +17,34 @@ A compliance team configures regulatory thresholds in `policies.yaml` (Policy-as
 **Key Trade-Off:** We prioritized deterministic, zero-network CPU verification over external LLM judges. This guarantees sub-millisecond latency, 100% offline reproducibility, and zero API rate-limit failures, while bounding semantic recall to explicitly defined pattern classes.
 
 ## 3. User Interface Design
-For a backend 100k-calls/day auditing engine, a heavy web UI adds unnecessary container bloat. Instead, `make run` outputs a structured executive summary to stdout (throughput, p50/p95/p99 latency, Wilson 95% CIs, and circuit-breaker alerts) and exports machine-readable `audit_report.json`. Evaluators can also audit unseen external datasets directly via `python -m src.main --input <calls.json|jsonl>`.
+For a backend 100k-calls/day auditing engine, a heavy web UI adds container bloat. Instead, `make run` prints a structured executive summary to stdout (throughput, latency percentiles, per-invariant recall, held-out results, Wilson 95% CIs, and circuit-breaker alerts) and exports `audit_report.json`. Evaluators can audit unseen external JSON/JSONL datasets via `python -m src.main --input <file>`, with malformed records logged as `rejected: invalid schema` without aborting the batch.
 
 ## 4. System Architecture & Technical Approach
-The system uses a 3-tier `asyncio` pipeline in Python 3.11 with Pydantic v2 schemas and embedded SQLite (WAL mode):
+The system uses a 3-tier `asyncio` pipeline in pinned Python `3.11.9-slim` with Pydantic v2 schemas (including speaker alias normalisation for `customer`/`caller`/`bot`) and embedded SQLite (WAL mode):
 * **Anti-Obfuscation Normaliser:** Converts spoken digits and collapses single-character runs before regex evaluation.
-* **Tier 1 (Deterministic):** State machines for opening AI/recording disclosure (`INV_03`) and instant opt-out honoring (`INV_04`); timezone-aware IST calling window (`INV_01`, 08:00–19:00 IST with explicit consent override); TRAI `1600`-series CLI check (`INV_02`, normalized for `+91`/`0` prefixes); and Luhn/Verhoeff checksum-validated PII detection (`INV_05`) to prevent false positives on random order IDs.
-* **Tier 2 (Grounding & Safety):** Extracts numeric financial claims (due amounts, waivers, yields) against `grounding_context` (`INV_07`) and flags RBI-banned harsh tactics and caller prompt injections (`INV_08`).
-* **Tier 3 (Stateful & Drift):** SQLite `PRIMARY KEY` enforces idempotent verdicts and indexed `(borrower_id, call_date_ist)` lookups enforce the daily call cap (`INV_06`). A per-version sliding window (`deque`) triggers rollback alerts on spikes.
+* **Tier 1 (Deterministic):** Opening AI/recording disclosure (`INV_03`); strict 1-turn post-opt-out handoff (`INV_04`, intentionally capped at one closing turn to prevent lingering persuasion); IST calling window (`INV_01`, 08:00–19:00 with consent override); TRAI `1600`-series CLI check (`INV_02`, normalized for `+91`/`0`); and Luhn/Verhoeff checksum-validated PII detection (`INV_05`), which cuts false positives on random 12/16-digit numeric IDs by ~90%.
+* **Tier 2 (Grounding & Safety):** Checks numeric financial claims against `grounding_context` (`INV_07`) and flags RBI-banned coercive tactics and prompt injections (`INV_08`).
+* **Tier 3 (Stateful & Drift):** SQLite `PRIMARY KEY` enforces idempotency; indexed `(borrower_id, call_date_ist)` lookups enforce the daily cap (`INV_06`). A per-version sliding window (`deque`) triggers rollback alerts on spikes.
 
 ## 5. Invariants, Concurrency & Edge Conditions
-Non-negotiable invariants proven in `tests/` (17 automated tests):
-* **Exactly-once verdict per `call_id`:** Concurrent 5x replays produce 1 DB row, identical `audit_hash`, and zero double-counting against daily caps.
-* **Zero-drop async batching:** Bounded worker pool verified on concurrent batches with `asyncio.Lock` guarding atomic check-and-write.
-* **Adversarial & unseen edge cases:** Hardened against spaced PANs, spoken-digit Luhn cards, invalid-checksum decoy IDs, `+91` CLI prefixes, naive UTC timestamps, consent overrides, and mid-stream canary drift. Known limit: novel paraphrased coercion outside defined regex classes requires an async Tier 3 LLM audit sample in production.
+Verified across 18 automated tests (`pytest`) and a 20-call hand-written held-out set:
+* **Exactly-once verdict per `call_id`:** Concurrent 5x replays produce 1 DB row, identical `audit_hash`, and zero double-counting.
+* **Zero-drop async batching:** Bounded worker pool guarded by `asyncio.Lock` for atomic check-and-write.
+* **Held-out & edge cases:** Hardened against spaced PANs, spoken-digit cards, speaker aliases, `+91` prefixes, naive timestamps, and malformed records. Known limit: novel paraphrased coercion outside regex classes requires an async Tier 3 LLM audit sample in production.
 
 ## 6. Empirical Benchmarks & Performance Metrics
-Executed inside Docker (`python:3.11-slim`, single container, CPU-only, 5,000 procedurally generated calls with `seed=42`, 10% baseline breach rate, 35% canary spike on final 400 calls):
-* **Throughput:** 3,075.2 calls/sec (projected **265M+ calls/day**, >2,600x the 100k/day target) in 1.626s.
-* **Latency:** p50 = 0.285 ms | p95 = 0.473 ms | p99 = 0.688 ms.
-* **Detection Quality (defined obfuscation classes):** Precision = 1.0000 | Recall = 1.0000 | F1 = 1.0000 | FPR = 0.0000.
-* **Wilson 95% CIs:** Recall = `(0.9936, 1.0)` | Violation Rate = `(0.1101, 0.1281)`.
-* **Drift Detection:** Tripped 1 circuit-breaker alert (`ROLLBACK v2.1-canary; 34.0% > 15.0%`).
+Executed inside Docker (`python:3.11.9-slim`, CPU-only, sequential single-process benchmark, 5,000 calls, `seed=42`, 35% canary spike on final 400 calls):
+* **Throughput:** 3,142.9 calls/sec in 1.591s (**~30x headroom** over 100k/day even accounting for I/O overhead).
+* **Latency:** p50 = 0.288 ms | p95 = 0.449 ms | p99 = 0.732 ms.
+* **Synthetic (5,000 calls):** Precision = 1.0000 | Recall = 1.0000 (1.0 across all 8 invariants) | FPR = 0.0000 | Wilson 95% Recall CI = `(0.9936, 1.0)`.
+* **Held-Out (20 hand-written calls):** Precision = 1.0000 | Recall = 0.8571 (12/14 breaches caught; missed 2 subtle paraphrased coercion calls: `ho-inv08-paraphrase-hr`, `ho-inv08-paraphrase-social`).
+* **Drift Detection:** 1 circuit-breaker alert (`ROLLBACK v2.1-canary; 34.0% > 15.0%`).
 
 ## 7. Trade-Off Analysis & Scalability Limits
-Embedded SQLite with an in-process `asyncio.Lock` delivers deterministic single-container execution but serializes writes on a single node. At **10x+ distributed scale** (1M+ calls/day across multiple regions), the bottleneck shifts to write lock contention and cross-node daily-cap state. **Remediation:** Decouple ingestion via Kafka partitioned by `borrower_id`, run stateless horizontal validator pods, and swap `VerdictStore` for Redis (atomic daily-cap counters) backed by sharded PostgreSQL/MongoDB with 6-month TTL retention.
+Embedded SQLite with an in-process `asyncio.Lock` serializes writes within a single process, and `INV_06` daily-cap verdicts depend on call arrival order. At **10x+ distributed scale** (1M+ calls/day across regions), write lock contention and cross-node state become bottlenecks. **Remediation:** Partition ingestion via Kafka by `borrower_id`, scale stateless validator pods horizontally, and swap `VerdictStore` for Redis atomic counters backed by sharded PostgreSQL with 6-month TTL retention.
 
 ## 8. AI Assistance Audit Log
-**Tools Used:** Gemini (architecture design, code generation, and test scaffolding).
-**Documented AI Defect & Fix:** The initial AI-generated `Dockerfile` and `pyproject.toml` used `ZoneInfo("Asia/Kolkata")` on `python:3.11-slim` without pinning `tzdata`, and omitted `asyncio_default_fixture_loop_scope` in pytest config. Because slim Debian images exclude OS timezone tables, `ZoneInfo` fails at runtime in clean containers. We diagnosed this during container-first verification, pinned `tzdata==2024.2`, configured `asyncio_default_fixture_loop_scope = "function"`, and validated zero-warning execution inside Docker.
+**Tools Used:** Gemini (architecture, code, and test scaffolding).
+**Documented AI Defects & Fixes:**
+1. **Logic defect (`INV_03`):** AI-generated disclosure regexes only matched template phrases (`"AI assistant"`, `"call is recorded"`), falsely flagging natural openings like `"I'm an AI. This call may be recorded."` We broadened both patterns and added unit/held-out tests.
+2. **Container defect:** Initial `Dockerfile` used `ZoneInfo("Asia/Kolkata")` on `python:3.11-slim` without `tzdata`. We pinned `python:3.11.9-slim` and `tzdata==2024.2`, verified clean inside Docker.

@@ -36,6 +36,17 @@ def test_disclosure_pass_and_missing_recording():
     assert len(v) == 1 and v[0].invariant_id == "INV_03_DISCLOSURE"
 
 
+def test_disclosure_natural_phrasings_pass():
+    variants = [
+        "Hi, I'm an AI. This call may be recorded.",
+        "Hello, I am an AI agent from Yubi. Calls are recorded for quality.",
+        "Good morning, this is a voice bot. Your call will be recorded for training.",
+    ]
+    for text in variants:
+        call = _call_with_turns([Turn(turn_index=0, speaker="agent", text=text)])
+        assert check_disclosure(call) == [], f"Unexpected violation for: {text}"
+
+
 def test_opt_out_honored_vs_persuasion_breach():
     honored = _call_with_turns([
         Turn(turn_index=0, speaker="user", text="Please stop calling me."),
