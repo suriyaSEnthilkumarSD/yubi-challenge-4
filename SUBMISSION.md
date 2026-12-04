@@ -2,7 +2,7 @@
 **Candidate Name:** Suriya Senthilkumar 
 **Institution & Roll Identifier:** [college of engineering Guindy| 2023103083]
 **GitHub Repository Link:** https://github.com/suriyaSEnthilkumarSD/yubi-challenge-4
-**Target Commit Hash:** See frozen HEAD SHA in submission email
+**Target Commit Hash:** 337612ba713198bdc367eddee703636253003f83
 
 ## 1. Problem Definition
 Autonomous AI voice agents operating at 100,000 calls/day in Indian fintech face severe regulatory and reputational risk from hallucinations, harsh recovery language, PII leaks, and compliance breaches. Auditing every call via LLM-as-a-Judge is prohibitively slow, costly, and non-deterministic. The challenge is engineering a high-throughput, deterministic verification framework that enforces hard regulatory and safety invariants continuously while detecting fleet-wide behavioral drift.
