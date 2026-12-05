@@ -6,7 +6,7 @@ Deterministic, offline-reproducible auditing framework for autonomous fintech vo
 
 ## Quickstart (One-Command Docker Execution)
 
-Builds the pinned Python 3.11 container, runs all 17 unit/concurrency tests (`pytest`), executes a 5,000-call procedural adversarial benchmark, prints the executive summary, and writes `audit_report.json` in under 30 seconds.
+Builds the pinned Python 3.11 container, runs all 18 unit/concurrency tests (`pytest`), executes a 5,000-call procedural adversarial benchmark, prints the executive summary, and writes `audit_report.json` in under 30 seconds.
 
 **Linux / macOS / WSL:**
 ```bash
@@ -136,13 +136,12 @@ yubi-challenge-4/
 
 ---
 
-## Benchmark Snapshot (5,000 Calls, CPU-Only Docker)
 ## Benchmark Snapshot (5,000 Calls, CPU-Only Docker, Sequential Single-Process)
 
 | Metric | Observed Result |
 | :--- | :--- |
 | **Test Suite** | 18 passed in 0.71s |
-| **Throughput** | 3,142.9 calls/sec (~30x headroom over 100k/day) |
+| **Throughput** | 3,142.9 calls/sec (≈2,700× the 100k/day average rate of 1.16 calls/s) |
 | **Latency** | p50 = 0.288 ms \| p95 = 0.449 ms \| p99 = 0.732 ms |
 | **Synthetic (5,000 calls)** | Precision = 1.0000 \| Recall = 1.0000 (1.0 per invariant) \| FPR = 0.0000 |
 | **Held-Out (20 calls)** | Precision = 1.0000 \| Recall = 0.8571 (missed 2 paraphrased coercion calls) |
